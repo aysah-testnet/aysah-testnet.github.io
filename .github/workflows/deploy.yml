@@ -1,0 +1,64 @@
+name: Deploy Testnet copy
+
+# Builds the code of the main site (aysahindustries.github.io) and publishes it
+# here as the TEST version for the Pi Testnet app.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_PI_SANDBOX: ${{ vars.VITE_PI_SANDBOX || 'false' }}
+    steps:
+      - name: Get the main site's code
+        uses: actions/checkout@v4
+        with:
+          repository: aysahindustries/aysahindustries.github.io
+          path: site
+      - name: Get this repository (Testnet key)
+        uses: actions/checkout@v4
+        with:
+          path: extra
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      - name: Use the Testnet validation key
+        run: |
+          rm -rf site/dist/testnet
+          rm -f site/dist/validation-key.txt
+          if [ -f extra/validation-key.txt ]; then cp extra/validation-key.txt site/dist/validation-key.txt; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
