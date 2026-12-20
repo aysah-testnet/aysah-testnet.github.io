@@ -25,6 +25,7 @@ jobs:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       VITE_PI_SANDBOX: ${{ vars.VITE_PI_SANDBOX || 'false' }}
+      VITE_PI_NETWORK: testnet
     steps:
       - name: Get the main site's code
         uses: actions/checkout@v4
